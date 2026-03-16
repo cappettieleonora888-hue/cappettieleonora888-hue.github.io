@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Memory Iris - Data Humanism Final</title>
+    <style>
+        body {
+            background-color: #070B14;
+            color: #E2E8F0;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            margin: 0;
+            overflow: hidden; 
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #header {
+            position: absolute;
+            top: 40px;
+            left: 50px;
+            z-index: 100;
+        }
+        h1 { font-size: 26px; text-transform: uppercase; letter-spacing: 3px; margin: 0 0 5px 0; font-weight: 300; color: #FFFFFF;}
+        p { color: #64748B; font-size: 11px; margin: 0; text-transform: uppercase; letter-spacing: 2px;}
+
+        /* Container con padding di sicurezza per non tagliare le date laterali */
+        #iris-viewport {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 100px; /* Spazio di sicurezza anti-taglio */
+            box-sizing: border-box;
+        }
+
+        #iris-container {
+            position: relative;
+            width: 600px; /* Dimensioni leggermente ridotte per stabilità */
+            height: 600px;
+        }
+
+        .core {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 10px;
+            height: 10px;
+            background-color: #F8FAFC;
+            border-radius: 50%;
+            box-shadow: 0 0 15px 2px rgba(255, 255, 255, 0.3);
+            z-index: 10;
+        }
+
+        .day-ray {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(71, 85, 105, 0.5) 0%, transparent 100%);
+            transform-origin: 0 50%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Label Date sistemata per non uscire dai bordi */
+        .date-label {
+            position: absolute;
+            font-size: 12px;
+            font-weight: bold;
+            color: #94A3B8;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            z-index: 20;
+            white-space: nowrap;
+        }
+
+        .icon-wrapper {
+            position: absolute;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            z-index: 5;
+            transform: translate(-50%, -50%);
+            cursor: crosshair;
+        }
+
+        .artifact {
+            width: 22px;
+            height: 22px;
+            fill: none;
+            stroke-width: 2.2px;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: all 0.3s ease;
+        }
+
+        .icon-wrapper:hover .artifact { 
+            transform: scale(2.5); 
+            filter: drop-shadow(0 0 10px currentColor);
+            z-index: 100;
+        }
+
+        /* COLORI LEGENDA */
+        .stressed { stroke: #FF6B6B; color: #FF6B6B; }     
+        .amused { stroke: #FFE66D; color: #FFE66D; }       
+        .relaxed { stroke: #4ECDC4; color: #4ECDC4; }      
+        .disposable { stroke: #FFFFFF; color: #FFFFFF; } 
+
+        /* ROTAZIONE */
+        .morning { transform: rotate(0deg); }
+        .afternoon { transform: rotate(45deg); }
+        .evening { transform: rotate(90deg); }
+
+        #tooltip {
+            position: fixed;
+            background: rgba(15, 23, 42, 0.95);
+            color: #F8FAFC;
+            padding: 8px 15px;
+            border-radius: 6px;
+            font-size: 12px;
+            border: 1px solid rgba(255,255,255,0.2);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 2000;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="header">
+        <h1>The Memory Iris</h1>
+        <p>Radial Archaeology • Feb 23 - Mar 06</p>
+    </div>
+
+    <div id="iris-viewport">
+        <div id="iris-container">
+            <div class="core"></div>
+        </div>
+    </div>
+
+    <div id="tooltip"></div>
+
+    <script>
+        const svgCamera = `<svg class="artifact" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"></rect><rect x="6" y="5" width="12" height="11" rx="1"></rect></svg>`; 
+        const svgScreenshot = `<svg class="artifact" viewBox="0 0 24 24"><path d="M6 2h12v20l-6-4.5L6 22V2z"></path></svg>`; 
+        const svgAppSave = `<svg class="artifact" viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4V4z"></path></svg>`; 
+
+        const csvData = `23-feb;Morning;App Save;Disposable
+23-feb;Morning;App Save;Disposable
+23-feb;Morning;App Save;Relaxed
+23-feb;Morning;App Save;Relaxed
+23-feb;Afternoon;Camera;Amused
+23-feb;Afternoon;Camera;Amused
+23-feb;Afternoon;Camera;Amused
+24-feb;Morning;Camera;Amused
+24-feb;Afternoon;Screenshot;Stressed
+24-feb;Afternoon;Screenshot;Stressed
+24-feb;Afternoon;Screenshot;Stressed
+24-feb;Evening;Camera;Relaxed
+25-feb;Morning;App Save;Disposable
+25-feb;Morning;App Save;Disposable
+25-feb;Morning;Camera;Relaxed
+25-feb;Morning;Screenshot;Amused
+25-feb;Evening;Camera;Relaxed
+26-feb;Afternoon;Camera;Relaxed
+26-feb;Afternoon;Screenshot;Amused
+26-feb;Afternoon;Camera;Amused
+26-feb;Evening;Camera;Amused
+26-feb;Evening;Camera;Amused
+27-feb;Morning;Camera;Amused
+27-feb;Morning;Camera;Amused
+27-feb;Evening;App Save;Stressed
+27-feb;Evening;App Save;Stressed
+27-feb;Evening;Screenshot;Stressed
+27-feb;Evening;Camera;Relaxed
+27-feb;Evening;Camera;Relaxed
+28-feb;Evening;Camera;Relaxed
+28-feb;Afternoon;Camera;Stressed
+28-feb;Afternoon;Camera;Stressed
+28-feb;Afternoon;Camera;Stressed
+01-mar;Morning;App Save;Stressed
+01-mar;Morning;App Save;Stressed
+01-mar;Evening;Screenshot;Disposable
+01-mar;Evening;Screenshot;Disposable
+01-mar;Evening;Camera;Relaxed
+02-mar;Afternoon;Screenshot;Amused
+02-mar;Afternoon;Camera;Relaxed
+02-mar;Afternoon;Screenshot;Stressed
+02-mar;Afternoon;Camera;Relaxed
+02-mar;Afternoon;Camera;Relaxed
+03-mar;Morning;Camera;Relaxed
+03-mar;Morning;Camera;Relaxed
+03-mar;Morning;Camera;Relaxed
+03-mar;Morning;Camera;Relaxed
+03-mar;Afternoon;App Save;Disposable
+03-mar;Evening;Screenshot;Stressed
+04-mar;Afternoon;App Save;Stressed
+04-mar;Afternoon;App Save;Stressed
+04-mar;Afternoon;App Save;Stressed
+04-mar;Afternoon;App Save;Stressed
+04-mar;Afternoon;App Save;Stressed
+04-mar;Afternoon;App Save;Stressed
+05-mar;Morning;Camera;Stressed
+05-mar;Morning;Camera;Stressed
+05-mar;Morning;Camera;Stressed
+05-mar;Morning;Camera;Stressed
+05-mar;Morning;Camera;Stressed
+05-mar;Evening;Camera;Stressed
+05-mar;Evening;App Save;Stressed
+06-mar;Morning;App Save;Stressed
+06-mar;Morning;Screenshot;Stressed
+06-mar;Morning;Screenshot;Stressed
+06-mar;Afternoon;App Save;Stressed
+06-mar;Evening;Camera;Amused
+06-mar;Evening;Camera;Amused
+06-mar;Evening;Camera;Amused`;
+
+        const orderedDates = ["23-feb", "24-feb", "25-feb", "26-feb", "27-feb", "28-feb", "01-mar", "02-mar", "03-mar", "04-mar", "05-mar", "06-mar"];
+        const dataByDate = {};
+        orderedDates.forEach(d => dataByDate[d] = []);
+
+        const rows = csvData.split('\n');
+        rows.forEach(row => {
+            if (!row || row.trim() === '') return;
+            const cols = row.split(';').map(col => col.trim());
+            const record = { date: cols[0], time: cols[1], origin: cols[2], emotion: cols[3] };
+            if (dataByDate[record.date]) dataByDate[record.date].push(record);
+        });
+
+        const container = document.getElementById('iris-container');
+        const tooltip = document.getElementById('tooltip');
+        const centerX = 300; 
+        const centerY = 300;
+
+        orderedDates.forEach((date, index) => {
+            const angleRad = (index / 12) * Math.PI * 2 - (Math.PI / 2);
+            const angleDeg = (index / 12) * 360 - 90;
+
+            const ray = document.createElement('div');
+            ray.className = 'day-ray';
+            ray.style.width = '240px'; 
+            ray.style.transform = `rotate(${angleDeg}deg)`;
+            container.appendChild(ray);
+
+            // Posizionamento Data con allineamento intelligente
+            const labelRadius = 270;
+            const lx = centerX + Math.cos(angleRad) * labelRadius;
+            const ly = centerY + Math.sin(angleRad) * labelRadius;
+            
+            const dateLabel = document.createElement('div');
+            dateLabel.className = 'date-label';
+            dateLabel.innerText = date;
+            
+            // Logica per non tagliare il testo:
+            if (Math.cos(angleRad) > 0.1) {
+                dateLabel.style.left = `${lx}px`; // Allinea a sinistra se sta a destra
+                dateLabel.style.transform = `translate(0, -50%)`;
+            } else if (Math.cos(angleRad) < -0.1) {
+                dateLabel.style.left = `${lx}px`; 
+                dateLabel.style.transform = `translate(-100%, -50%)`; // Allinea a destra se sta a sinistra
+            } else {
+                dateLabel.style.left = `${lx}px`;
+                dateLabel.style.transform = `translate(-50%, -50%)`; // Centra se sta sopra o sotto
+            }
+            dateLabel.style.top = `${ly}px`;
+            container.appendChild(dateLabel);
+
+            const artifacts = dataByDate[date];
+            const timeOrder = { "Morning": 1, "Afternoon": 2, "Evening": 3 };
+            artifacts.sort((a, b) => timeOrder[a.time] - timeOrder[b.time]);
+
+            artifacts.forEach((item, aIndex) => {
+                const iconRadius = 50 + (aIndex * 28); 
+                const ax = centerX + Math.cos(angleRad) * iconRadius;
+                const ay = centerY + Math.sin(angleRad) * iconRadius;
+
+                const wrapper = document.createElement('div');
+                wrapper.className = 'icon-wrapper';
+                wrapper.style.left = `${ax}px`;
+                wrapper.style.top = `${ay}px`;
+
+                let iconSVG = '';
+                if (item.origin === 'Camera') iconSVG = svgCamera;
+                else if (item.origin === 'Screenshot') iconSVG = svgScreenshot;
+                else if (item.origin === 'App Save') iconSVG = svgAppSave;
+
+                wrapper.innerHTML = iconSVG;
+                const svgElement = wrapper.querySelector('svg');
+                
+                let colorClass = '';
+                if (item.emotion === 'Stressed') colorClass = 'stressed';
+                else if (item.emotion === 'Amused') colorClass = 'amused';
+                else if (item.emotion === 'Relaxed') colorClass = 'relaxed';
+                else colorClass = 'disposable';
+
+                let rotationClass = '';
+                if (item.time === 'Morning') rotationClass = 'morning';
+                else if (item.time === 'Afternoon') rotationClass = 'afternoon';
+                else rotationClass = 'evening';
+
+                svgElement.classList.add(colorClass);
+                svgElement.classList.add(rotationClass);
+
+                wrapper.addEventListener('mouseenter', () => tooltip.style.opacity = 1);
+                wrapper.addEventListener('mousemove', (e) => {
+                    tooltip.style.left = `${e.clientX + 15}px`;
+                    tooltip.style.top = `${e.clientY + 15}px`;
+                    tooltip.innerHTML = `<strong>${item.date} | ${item.time}</strong><br>${item.origin} • ${item.emotion}`;
+                });
+                wrapper.addEventListener('mouseleave', () => tooltip.style.opacity = 0);
+
+                container.appendChild(wrapper);
+            });
+        });
+    </script>
+</body>
+</html>
